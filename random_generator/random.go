@@ -1,35 +1,19 @@
 package randomgenerator
 
 import (
-	
 	"math/rand/v2"
-	
 )
 
+// charset contains lowercase letters (a-z) and digits (0-9).
+const charset = "abcdefghijklmnopqrstuvwxyz0123456789"
 
+const codeLength = 6
 
-func GetRandom() string{
-	
-	var chars []byte
-
-	for i:=97;i<=122;i++{
-		chars = append(chars, byte(i))
+// GetRandom generates a random short code of length codeLength.
+func GetRandom() string {
+	code := make([]byte, codeLength)
+	for i := range code {
+		code[i] = charset[rand.IntN(len(charset))]
 	}
-
-	for i := 48; i < 57; i++ {
-		chars = append(chars, byte(i))
-	}
-
-	
-	 var randomval [5]byte
-
-	 for i := 0; i < 5; i++ {
-		idx:=rand.IntN(len(chars))
-
-		rval:=chars[idx]
-
-		randomval[i]=rval
-	 }
-
-	 return string(randomval[:])
+	return string(code)
 }
