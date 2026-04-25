@@ -5,6 +5,8 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"os"
+	"strings"
 	"urlshortner/random_generator"
 	"urlshortner/storage"
 )
@@ -51,13 +53,45 @@ func isValidURL(raw string) bool {
 	return u.Scheme == "http" || u.Scheme == "https"
 }
 
+// corsMiddleware adds CORS headers and handles preflight requests.
+func corsMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}
+
+// getBaseURL reads BASE_URL from the environment, or defaults to localhost.
+func getBaseURL() string {
+	base := os.Getenv("BASE_URL")
+	if base == "" {
+		base = "http://localhost:3000"
+	}
+	return strings.TrimRight(base, "/")
+}
+
 // --- main ---
 
 func main() {
+	baseURL := getBaseURL()
 	umap := storage.NewUrls()
 
+	mux := http.NewServeMux()
+
+	// Serve frontend static files
+	frontend := http.FileServer(http.Dir("./frontend"))
+	mux.Handle("GET /", frontend)
+
 	// POST /shorten — create a short URL
-	http.HandleFunc("POST /shorten", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /shorten", func(w http.ResponseWriter, r *http.Request) {
 		var req ShortenRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid JSON body"})
@@ -78,7 +112,7 @@ func main() {
 		if code, exists := umap.ValueExist(req.URL); exists {
 			writeJSON(w, http.StatusOK, ShortenResponse{
 				ShortCode:   code,
-				ShortURL:    "http://localhost:3000/redir/" + code,
+				ShortURL:    baseURL + "/redir/" + code,
 				OriginalURL: req.URL,
 			})
 			return
@@ -102,13 +136,13 @@ func main() {
 
 		writeJSON(w, http.StatusCreated, ShortenResponse{
 			ShortCode:   code,
-			ShortURL:    "http://localhost:3000/redir/" + code,
+			ShortURL:    baseURL + "/redir/" + code,
 			OriginalURL: req.URL,
 		})
 	})
 
 	// GET /redir/{code} — redirect to original URL
-	http.HandleFunc("GET /redir/{code}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /redir/{code}", func(w http.ResponseWriter, r *http.Request) {
 		code := r.PathValue("code")
 
 		originalURL, ok := umap.Get(code)
@@ -121,7 +155,7 @@ func main() {
 	})
 
 	// GET /stats/{code} — get click stats for a short URL
-	http.HandleFunc("GET /stats/{code}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /stats/{code}", func(w http.ResponseWriter, r *http.Request) {
 		code := r.PathValue("code")
 
 		originalURL, clicks, exists := umap.Stats(code)
@@ -138,7 +172,7 @@ func main() {
 	})
 
 	// DELETE /redir/{code} — delete a short URL
-	http.HandleFunc("DELETE /redir/{code}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("DELETE /redir/{code}", func(w http.ResponseWriter, r *http.Request) {
 		code := r.PathValue("code")
 
 		if !umap.Delete(code) {
@@ -149,6 +183,10 @@ func main() {
 		writeJSON(w, http.StatusOK, map[string]string{"message": "deleted"})
 	})
 
+	// Wrap the mux with CORS middleware
+	handler := corsMiddleware(mux)
+
 	log.Println("🚀 URL Shortener running on http://localhost:3000")
-	log.Fatal(http.ListenAndServe(":3000", nil))
+	log.Println("📂 Frontend served at  http://localhost:3000/")
+	log.Fatal(http.ListenAndServe(":3000", handler))
 }

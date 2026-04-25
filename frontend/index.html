@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sniplink — URL Shortener</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <meta name="description" content="Sniplink is a fast, modern URL shortener. Shorten long URLs instantly, track clicks, and manage your links." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Animated background blobs -->
+  <div class="bg-blobs" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <header id="app-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo" id="logo">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="logo-grad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#6366f1"/>
+              <stop offset="50%" stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#ec4899"/>
+            </linearGradient>
+            <linearGradient id="logo-shine" x1="0" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="white" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="white" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="url(#logo-grad)"/>
+          <rect width="32" height="16" rx="8" fill="url(#logo-shine)"/>
+          <g transform="translate(16,16) rotate(-45) translate(-16,-16)" stroke="white" stroke-width="2.4" fill="none" stroke-linecap="round">
+            <rect x="6" y="12.5" width="12" height="7" rx="3.5"/>
+            <rect x="14" y="12.5" width="12" height="7" rx="3.5"/>
+          </g>
+          <circle cx="25" cy="7" r="1.2" fill="white" opacity="0.85"/>
+          <circle cx="27" cy="9" r="0.7" fill="white" opacity="0.5"/>
+        </svg>
+        <span>Sniplink</span>
+      </a>
+      <nav>
+        <a href="#stats-section" class="nav-link" id="nav-stats">Stats Lookup</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero / Shorten Section -->
+    <section class="hero" id="hero-section">
+      <div class="hero-content">
+        <h1 id="hero-title">Shorten Your Links,<br/><span class="gradient-text">Track Every Click</span></h1>
+        <p class="hero-subtitle">Paste a long URL and get a short, shareable link in seconds. Monitor clicks in real-time.</p>
+
+        <form id="shorten-form" class="shorten-form" autocomplete="off">
+          <div class="input-group">
+            <div class="input-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </div>
+            <input
+              type="url"
+              id="url-input"
+              placeholder="Paste your long URL here…"
+              required
+              aria-label="URL to shorten"
+            />
+            <button type="submit" id="shorten-btn" class="btn btn-primary">
+              <span class="btn-text">Shorten</span>
+              <span class="btn-loader" hidden>
+                <svg class="spinner" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="31.4 31.4" stroke-linecap="round"/></svg>
+              </span>
+            </button>
+          </div>
+          <p class="form-hint" id="form-error" role="alert"></p>
+        </form>
+
+        <!-- Result Card (hidden by default) -->
+        <div id="result-card" class="result-card" hidden>
+          <div class="result-header">
+            <span class="result-badge">✓ Link Created</span>
+          </div>
+          <div class="result-body">
+            <div class="result-row">
+              <label>Short URL</label>
+              <div class="copy-group">
+                <a id="result-short-url" href="#" target="_blank" rel="noopener" class="result-link"></a>
+                <button type="button" id="copy-btn" class="btn btn-copy" aria-label="Copy short URL">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+            </div>
+            <div class="result-row">
+              <label>Original</label>
+              <p id="result-original-url" class="result-original"></p>
+            </div>
+            <div class="result-row">
+              <label>Code</label>
+              <code id="result-code" class="result-code"></code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats-section" id="stats-section">
+      <div class="section-inner">
+        <h2 class="section-title">Stats Lookup</h2>
+        <p class="section-subtitle">Enter a short code to see click analytics</p>
+
+        <form id="stats-form" class="stats-form" autocomplete="off">
+          <div class="input-group input-group-sm">
+            <div class="input-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+            </div>
+            <input
+              type="text"
+              id="stats-code-input"
+              placeholder="Enter short code (e.g. abc123)"
+              required
+              pattern="[a-z0-9]{6}"
+              title="6-character alphanumeric code"
+              aria-label="Short code for stats"
+            />
+            <button type="submit" id="stats-btn" class="btn btn-secondary">
+              <span class="btn-text">Lookup</span>
+              <span class="btn-loader" hidden>
+                <svg class="spinner" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="31.4 31.4" stroke-linecap="round"/></svg>
+              </span>
+            </button>
+          </div>
+          <p class="form-hint" id="stats-error" role="alert"></p>
+        </form>
+
+        <!-- Stats Result (hidden) -->
+        <div id="stats-result" class="stats-result-card" hidden>
+          <div class="stats-grid">
+            <div class="stat-item stat-clicks">
+              <span class="stat-value" id="stat-clicks">0</span>
+              <span class="stat-label">Total Clicks</span>
+            </div>
+            <div class="stat-item stat-code-display">
+              <span class="stat-value" id="stat-code-val">—</span>
+              <span class="stat-label">Short Code</span>
+            </div>
+          </div>
+          <div class="stat-original-row">
+            <span class="stat-label">Original URL</span>
+            <a id="stat-original-url" href="#" target="_blank" rel="noopener" class="stat-original-link"></a>
+          </div>
+          <div class="stat-actions">
+            <button type="button" id="delete-btn" class="btn btn-danger">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              Delete Link
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Links -->
+    <section class="recent-section" id="recent-section">
+      <div class="section-inner">
+        <h2 class="section-title">Recent Links</h2>
+        <p class="section-subtitle">Your recently shortened URLs (stored locally)</p>
+
+        <div class="table-wrapper" id="recent-table-wrapper">
+          <table id="recent-table">
+            <thead>
+              <tr>
+                <th>Short Code</th>
+                <th>Original URL</th>
+                <th>Short URL</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="recent-tbody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+          <div class="empty-state" id="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <p>No links yet. Shorten your first URL above!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="app-footer">
+    <div class="footer-inner">
+      <p>&copy; 2026 Sniplink. Built with Go + vanilla JS.</p>
+    </div>
+  </footer>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-message"></span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
